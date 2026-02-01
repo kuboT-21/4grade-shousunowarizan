@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小数のわり算練習帳</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <!-- 画像保存用のライブラリ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --accent-color: #ff9f43;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --bg-color: #fdfcf0;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 操作パネル */
+        .no-print {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        button {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .btn-new { background-color: var(--accent-color); }
+        .btn-check { background-color: var(--success-color); }
+        .btn-save { background-color: #9b59b6; }
+        .btn-print { background-color: var(--primary-color); }
+        button:hover { opacity: 0.9; transform: scale(1.02); }
+
+        /* メインページ */
+        .page {
+            background: white;
+            width: 95%;
+            max-width: 210mm;
+            min-height: 297mm;
+            padding: 15mm;
+            margin: 20px 0;
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 20px;
+            border-bottom: 3px double var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            font-size: 18px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .date-box {
+            font-weight: bold;
+            white-space: nowrap;
+            padding-top: 5px;
+        }
+
+        .user-info-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .name-box {
+            border-bottom: 2px solid #333;
+            width: 100%;
+            max-width: 350px;
+            display: flex;
+            align-items: baseline;
+            padding-bottom: 2px;
+            white-space: nowrap;
+        }
+
+        .name-label {
+            flex-shrink: 0;
+            margin-right: 5px;
+        }
+
+        .name-box input {
+            border: none;
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: 20px;
+            width: 100%;
+            outline: none;
+            background: transparent;
+        }
+
+        /* 点数表示（名前の下） */
+        #score-display {
+            font-size: 28px;
+            color: var(--danger-color);
+            font-weight: bold;
+            min-height: 35px;
+            text-align: right;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        /* 問題リスト */
+        .problem-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        .problem-card {
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px dashed #ddd;
+            transition: background 0.3s;
+        }
+
+        .p-num {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 50%;
+            display: center;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 20px;
+            flex-shrink: 0;
+            display: flex; /* 追加 */
+        }
+
+        .formula {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        input[type="text"].ans-input {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-size: 26px;
+            width: 110px;
+            padding: 5px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"].ans-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            background-color: #f0f7ff;
+        }
+
+        .mark {
+            margin-left: auto;
+            font-weight: bold;
+            font-size: 36px;
+            min-width: 45px;
+            text-align: center;
+        }
+        .correct { color: #ff4757; }
+        .wrong { color: #54a0ff; }
+
+        /* カスタムモーダル */
+        #modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 80%;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-content h2 { margin-top: 0; color: var(--primary-color); }
+        .modal-content p { font-size: 18px; line-height: 1.6; }
+        .modal-btn {
+            margin-top: 20px;
+            background: var(--primary-color);
+            padding: 10px 30px;
+        }
+
+        /* 印刷設定 */
+        @media print {
+            @page { 
+                size: A4 portrait; 
+                margin: 10mm; 
+            }
+            .no-print, #modal-overlay, #fireworks, canvas { 
+                display: none !important; 
+            }
+            body { 
+                background: white; 
+                padding: 0; 
+                margin: 0;
+            }
+            .page { 
+                box-shadow: none; 
+                border: none; 
+                width: 100%; 
+                max-width: 100%;
+                margin: 0;
+                padding: 5mm; 
+                min-height: auto;
+            }
+            input.ans-input { 
+                border: none; 
+                border-bottom: 2px solid #333 !important; 
+                border-radius: 0; 
+                background: transparent;
+            }
+            
+            /* 印刷時に〇×や点数を「表示させたい」場合は下の display: none !important; を消してください */
+            .mark, #score-display { 
+                display: none !important; 
+            }
+
+            .p-num { border-color: #333; color: #333; }
+            h1 { color: #000; border-bottom-color: #000; }
+        }
+
+        canvas#fireworks {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 2500;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="no-print">
+    <button class="btn-new" onclick="makeProblems()">新しい問題</button>
+    <button class="btn-check" onclick="check()">答え合わせ</button>
+    <button class="btn-save" onclick="downloadResult()">結果を画像で保存</button>
+    <button class="btn-print" onclick="handlePrint()">印刷する</button>
+</div>
+
+<div class="page" id="capture-target">
+    <h1>小数のわり算（小数 ÷ 整数）</h1>
+
+    <div class="header-info">
+        <div id="today-date" class="date-box"></div>
+        <div class="user-info-right">
+            <div class="name-box">
+                <span class="name-label">なまえ：</span>
+                <input type="text" id="user-name" placeholder="なまえをかいてね">
+            </div>
+            <!-- 点数を名前の下に表示 -->
+            <div id="score-display"></div>
+        </div>
+    </div>
+
+    <div id="problem-area" class="problem-list"></div>
+</div>
+
+<!-- メッセージ表示用モーダル -->
+<div id="modal-overlay">
+    <div class="modal-content">
+        <h2 id="modal-title">結果</h2>
+        <p id="modal-message"></p>
+        <button class="modal-btn" onclick="closeModal()">とじる</button>
+    </div>
+</div>
+
+<script>
+    let answers = [];
+    let currentScore = 0;
+
+    // 印刷処理（確実性を高めるためにフォーカスと遅延を追加）
+    function handlePrint() {
+        window.focus();
+        setTimeout(function() {
+            window.print();
+        }, 250);
+    }
+
+    // 全角を半角に、句点を小数点に変換
+    function zenToHan(str) {
+        return str.replace(/[０-９．]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).replace(/。/g, ".");
+    }
+
+    const today = new Date();
+    document.getElementById('today-date').innerText = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+
+    function makeProblems() {
+        const area = document.getElementById('problem-area');
+        const scoreArea = document.getElementById('score-display');
+        area.innerHTML = '';
+        scoreArea.innerHTML = '';
+        answers = [];
+        currentScore = 0;
+
+        for (let i = 1; i <= 10; i++) {
+            let divisor, ans, dividend;
+            
+            if (i <= 5) {
+                divisor = Math.floor(Math.random() * 8) + 2; 
+            } else {
+                divisor = Math.floor(Math.random() * 89) + 11; 
+            }
+            
+            ans = (Math.floor(Math.random() * 49) + 1) / 10;
+            dividend = Math.round((ans * divisor) * 10) / 10;
+            answers.push(ans);
+
+            const card = document.createElement('div');
+            card.className = 'problem-card';
+            card.innerHTML = `
+                <div class="p-num">${i}</div>
+                <div class="formula">
+                    <span>${dividend} ÷ ${divisor} =</span>
+                    <input type="text" class="ans-input" id="input-${i}" 
+                           oninput="this.value=zenToHan(this.value)" 
+                           autocomplete="off" placeholder="?">
+                </div>
+                <div id="mark-${i}" class="mark"></div>
+            `;
+            area.appendChild(card);
+        }
+    }
+
+    function check() {
+        currentScore = 0;
+        let unanswered = false;
+
+        for (let i = 1; i <= 10; i++) {
+            const inputEl = document.getElementById(`input-${i}`);
+            const userVal = inputEl.value.trim();
+            const userAns = parseFloat(userVal);
+            const mark = document.getElementById(`mark-${i}`);
+            
+            if (userVal === "") unanswered = true;
+
+            if (userVal !== "" && Math.abs(userAns - answers[i-1]) < 0.0001) {
+                mark.innerHTML = '〇';
+                mark.className = 'mark correct';
+                currentScore += 10;
+                inputEl.style.borderColor = "#2ecc71";
+            } else {
+                mark.innerHTML = '×';
+                mark.className = 'mark wrong';
+                inputEl.style.borderColor = "#e74c3c";
+            }
+        }
+
+        // 点数表示
+        document.getElementById('score-display').innerHTML = `${currentScore} / 100点`;
+
+        let title = "結果発表";
+        let message = "";
+
+        if (currentScore === 100) {
+            title = "✨ 満点！ ✨";
+            message = "すごーい！100点満点です！<br>おめでとうございます！";
+            launchFireworks();
+        } else if (unanswered) {
+            message = `全部うまっていないみたいだよ。<br>今の点数は <strong>${currentScore}点</strong> です。<br>次は全部うめてみよう！`;
+        } else {
+            message = `答え合わせをしたよ！<br>点数は <strong>${currentScore}点</strong> です。<br>次は満点を目指してがんばろう！`;
+        }
+
+        showModal(title, message);
+    }
+
+    function showModal(title, message) {
+        document.getElementById('modal-title').innerHTML = title;
+        document.getElementById('modal-message').innerHTML = message;
+        document.getElementById('modal-overlay').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal-overlay').style.display = 'none';
+    }
+
+    // JPEGとして保存
+    async function downloadResult() {
+        const target = document.getElementById('capture-target');
+        const name = document.getElementById('user-name').value || "なまえなし";
+        const dateText = document.getElementById('today-date').innerText;
+
+        showModal("保存中", "画像を生成しています...<br>そのままお待ちください。");
+
+        try {
+            const canvas = await html2canvas(target, {
+                scale: 2, 
+                backgroundColor: "#fdfcf0", 
+                logging: false,
+                useCORS: true
+            });
+
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `${dateText}_わり算成績_${name}.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            closeModal();
+        } catch (err) {
+            console.error(err);
+            showModal("エラー", "画像の保存に失敗しました。デバイスの容量やブラウザの設定を確認してください。");
+        }
+    }
+
+    // --- 花火エンジン ---
+    const f_canvas = document.getElementById('fireworks');
+    const ctx = f_canvas.getContext('2d');
+    let particles = [];
+    
+    function f_resize() {
+        f_canvas.width = window.innerWidth;
+        f_canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', f_resize);
+    f_resize();
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x;
+            this.y = y;
+            this.color = color;
+            this.vel = {
+                x: (Math.random() - 0.5) * 15,
+                y: (Math.random() - 0.5) * 15
+            };
+            this.life = 1.0;
+            this.decay = 0.01 + Math.random() * 0.02;
+        }
+        draw() {
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        update() {
+            this.x += this.vel.x;
+            this.y += this.vel.y;
+            this.vel.y += 0.15; 
+            this.life -= this.decay;
+        }
+    }
+
+    let animationId = null;
+    function launchFireworks() {
+        const colors = ['#FF5252', '#FFEB3B', '#2196F3', '#E91E63', '#00E676', '#FF9800'];
+        for(let f=0; f<8; f++) {
+            setTimeout(() => {
+                const x = Math.random() * f_canvas.width;
+                const y = Math.random() * f_canvas.height * 0.5;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                for(let i=0; i<50; i++) particles.push(new Particle(x, y, color));
+            }, f * 200);
+        }
+        if (!animationId) f_animate();
+    }
+
+    function f_animate() {
+        ctx.clearRect(0, 0, f_canvas.width, f_canvas.height);
+        particles = particles.filter(p => p.life > 0);
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+        
+        if (particles.length > 0) {
+            animationId = requestAnimationFrame(f_animate);
+        } else {
+            animationId = null;
+        }
+    }
+
+    window.onload = makeProblems;
+</script>
+</body>
+</html>
